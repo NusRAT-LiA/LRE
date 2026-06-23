@@ -1,0 +1,16 @@
+# LRE (ours) — learned extractive eviction. Identical to the FIFO config except the strategy,
+# so FIFO-vs-LRE is single-variable. The trained scorer picks which OLDER turns to keep within
+# the budget; kept text is verbatim. NO compression LLM is called (0 compressor cost).
+type: "history"
+model: "openai/gpt-4.1-mini"             # OpenRouter-namespaced id (provider via env vars)
+compressor_type: "full"
+prompts:
+  prompt_system: "system_prompt"
+  prompt_history_user: "prompt_history_v2"
+history_summarization_threshold: 2048    # SAME budget as FIFO / ACON (matched peak tokens)
+preserve_last_k_turns: 5                  # most-recent turns always kept (outside the budget)
+baseline_strategy: "lre"                 # -> lre.LRESelector (the patched memory.py branch)
+lre_value_density: true                  # rank kept turns by score/token (importance per token)
+# Scorer path (relative to repo). run_study.sh rewrites this to the absolute joblib at run time
+# (into a gitignored results/_run_lre.yaml), so the repo stays portable.
+lre_model_path: "results/lre_model_lr_s90.joblib"

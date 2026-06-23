@@ -1,0 +1,14 @@
+# ACON history compression (the in-fork LLM-compression competitor).
+# Stock ACON: when history exceeds the budget, an LLM SUMMARIZES the older turns (compressor_type
+# full + reset rule). This makes +1 compression LLM call per compression event — the cost axis LRE
+# eliminates. Faithful to ACON's shipped gpt-4.1-mini_history.yaml; only the budget is set to B=2048.
+type: "history"
+model: "openai/gpt-4.1-mini"             # the COMPRESSOR LLM (OpenRouter-namespaced; env-var routing)
+compressor_type: "full"                  # full-history LLM summarization (ACON history compression)
+prompts:
+  prompt_system: "system_prompt"
+  prompt_history_user: "prompt_history_v2"
+history_summarization_threshold: 2048    # B = 2048 (matched peak-token budget with LRE/FIFO)
+preserve_last_k_turns: 1                  # ACON-native (its shipped history config)
+history_summary_rule: "reset"            # ACON-native: reset the summary each compression
+baseline_strategy: "none"                # stock optimizer -> triggers the LLM compressor at budget

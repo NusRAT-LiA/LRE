@@ -1,0 +1,11 @@
+# FIFO (reference recency baseline) — discard oldest beyond budget, keep last-k. No LLM call.
+# Matches ACON Table 9's FIFO row (baseline_strategy: discard), at our B=2048 operating point.
+type: "history"
+model: "openai/gpt-4.1-mini"             # OpenRouter-namespaced id (provider via env vars)
+compressor_type: "full"
+prompts:
+  prompt_system: "system_prompt"
+  prompt_history_user: "prompt_history_v2"
+history_summarization_threshold: 2048    # B = 2048 (iso-budget operating point, matched across arms)
+preserve_last_k_turns: 5                  # matches ACON discard_history_keep5
+baseline_strategy: "discard"             # = FIFO (drop oldest beyond budget, keep last-k)

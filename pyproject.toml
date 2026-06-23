@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lre-eviction"
+version = "0.1.0"
+description = "LRE: lightweight learned relevance eviction for LLM context under a token budget"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "joblib",
+]
+
+[project.optional-dependencies]
+# Heavy deps only the experiments need; `pip install -e ".[experiments]"`.
+experiments = [
+    "openai",            # downstream QA + te3 embeddings (routed via OpenRouter)
+    "datasets",          # dataset loading
+    "huggingface_hub",   # resume-capable dataset download
+    "ijson",             # stream large longmemeval files without loading them whole
+    "sentence-transformers",  # optional BGE dense baseline
+    "llmlingua",         # optional LLMLingua-2 baseline
+    "tiktoken",          # token accounting for the agent cost analysis
+]
+
+[tool.setuptools]
+packages = ["lre"]

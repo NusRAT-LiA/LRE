@@ -1,0 +1,12 @@
+# NO COMPRESSION (reference) — full history, no eviction, no compressor LLM.
+# Implemented as the stock history optimizer with an effectively-infinite budget, so the
+# summarize/evict path is never triggered. This is ACON Table 9's "no compression" row.
+type: "history"
+model: "openai/gpt-4.1-mini"             # OpenRouter-namespaced id (provider via env vars)
+compressor_type: "full"
+prompts:
+  prompt_system: "system_prompt"
+  prompt_history_user: "prompt_history_v2"
+history_summarization_threshold: 1000000  # never reached -> never compresses (full history)
+preserve_last_k_turns: 5
+baseline_strategy: "none"                # stock optimizer; with the huge threshold it is a no-op

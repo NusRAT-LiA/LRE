@@ -1,0 +1,46 @@
+diff --git a/src/productive_agents/agents/memory.py b/src/productive_agents/agents/memory.py
+index 1a23f61..0bf1925 100644
+--- a/src/productive_agents/agents/memory.py
++++ b/src/productive_agents/agents/memory.py
+@@ -46,6 +46,7 @@ class MemoryManager:
+ 
+         self.history_summary_interval = co_config.get("history_summary_interval", -1) if co_config else -1  # Interval for history summarization
+         self.retrieve_turns = co_config.get("retrieve_turns", 5) if co_config else 5  # Number of turns to retrieve in "retrieve" baseline strategy
++        self.lre_selector = None  # LRE extractive eviction (set in the history branch if baseline_strategy == "lre")
+ 
+         hist_version = co_config.get("history_version", 1) if co_config else 1
+         hist_cls = HistoryOptimizer
+@@ -78,6 +79,14 @@ class MemoryManager:
+                 )
+                 self.obs_optimizer = None
+                 self.do_history_optimization = True
++                # LRE (ours): learned extractive eviction over older turns. No LLM at inference.
++                if self.baseline_strategy == "lre":
++                    from lre import LRESelector              # the installed method package
++                    self.lre_selector = LRESelector(
++                        co_config.get("lre_model_path"),
++                        tokenizer=getattr(self.history_optimizer, "tokenizer", None),
++                        value_density=co_config.get("lre_value_density", True),  # matches lre.LRESelector default; configs set it explicitly
++                    )
+             elif co_type == "unified":
+                 self.obs_optimizer = obs_cls(
+                     co_config, 
+@@ -475,6 +484,18 @@ class MemoryManager:
+                 optimized_history = ''
+                 preserved_turns = retrieved_turns + preserved_turns                
+                 user_prompt = current_session[1]['content']
++            elif self.baseline_strategy == "lre":
++                # LRE: learned extractive eviction. Like "retrieve", but the trained scorer
++                # chooses which OLDER turns to keep within the token budget. No LLM call.
++                history_for_summarization = self.entire_session[2:max(2, len(self.entire_session) - len(preserved_turns))]
++                if not history_for_summarization:
++                    return
++                budget = getattr(self.history_optimizer, "history_summarization_threshold", 4096)
++                selected_turns = self.lre_selector.select_turns(
++                    history_for_summarization, task, token_budget=budget)
++                optimized_history = ''
++                preserved_turns = selected_turns + preserved_turns
++                user_prompt = current_session[1]['content']
+             else:
+                 raise NotImplementedError(f"Unknown baseline strategy: {self.baseline_strategy}")
+                 
